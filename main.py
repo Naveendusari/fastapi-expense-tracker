@@ -30,8 +30,11 @@ def add_expenses(expense: Expenses):
         return expense
 
 @app.get("/expenses")
-def get_expense():
+def get_expense(category :str | None =None):
     with Session(engine) as session:
+        statement =select(Expenses)
+        if category:
+            statemate = statement.where(Expenses.category == category)
         expenses = session.exec(select(Expenses)).all()
         return {"expenses":expenses}
 
@@ -44,3 +47,23 @@ def delete_expense(expense_id:int):
         session.delete(expense)
         session.commit()
         return{"status":"deleted","id": expense_id}
+@app.get("/expenses/summary")
+def get_summary():
+    with Session(engine) as session:
+        expenses = session.exec(select(Expenses)).all()
+        total = sum(item.amount for item in expenses)
+        return {"total_spent": total,"count": len(expenses)}
+
+@app.put("/expenses/{expense_id}")
+def update_expense(expense_id: int ,updated_data:Expenses):
+    with Session (engine) as session :
+        expense = session.get(Expenses,expense_id)
+        if not expense:
+            raise HTTPException (status_code=404, detail ="expense not found")
+        expense.title = updated_data.title
+        expense.amount =updated_data.amount
+        expense.category =updated_data.category
+        session.add(expense)
+        session.commit()
+        session.refresh(expense)
+        return expense
