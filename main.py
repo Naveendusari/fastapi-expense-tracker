@@ -41,7 +41,7 @@ def get_expense(category :str | None =None):
     with Session(engine) as session:
         statement =select(Expenses)
         if category:
-            statemete = statement.where(Expenses.category == category)
+            statement = statement.where(Expenses.category == category)
         expenses = session.exec(statement).all()
         return {"expenses":expenses}
 
